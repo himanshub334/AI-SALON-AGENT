@@ -25,3 +25,4 @@ docker-compose up --build
 - The AI agent simulates incoming calls via console input.
 - When the AI doesn't know an answer, it creates a pending request (saved to ./data/help_requests.json)
 - When supervisor answers via the UI, the AI is simulated to "text" the caller (server console logs) and the answer is saved into ./data/knowledge.json
+# AI-SALON-AGENT
