@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Caller Test â€” AI Salon</title>
+  <!-- LiveKit JS client -->
+  <script src="https://unpkg.com/livekit-client/dist/livekit-client.umd.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    #log { border: 1px solid #ddd; padding: 10px; height: 300px; overflow-y: auto; background: #fafafa; }
+    input, button { padding: 8px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h2>í²‡ AI Salon Caller Test Page</h2>
+  <p>This simulates a customer connecting via LiveKit and chatting with your AI agent.</p>
+
+  <label>Identity: <input id="identity" value="caller1"></label>
+  <button id="join">Join Room</button>
+  <div id="status"></div>
+
+  <div id="controls" style="display:none;">
+    <input id="msg" placeholder="Ask your question..." style="width:60%" />
+    <button id="send">Send</button>
+    <div id="log"></div>
+  </div>
+
+<script>
+const joinBtn = document.getElementById('join');
+const sendBtn = document.getElementById('send');
+const status = document.getElementById('status');
+const controls = document.getElementById('controls');
+const log = document.getElementById('log');
+
+let room;
+
+joinBtn.onclick = async () => {
+  const identity = document.getElementById('identity').value || 'caller1';
+  status.textContent = 'Requesting token...';
+
+  const res = await fetch('/token', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({identity, room:'ai-salon-room'})
+  });
+  const js = await res.json();
+
+  const token = js.token;
+  const url = js.url;
+
+  status.textContent = 'Joining LiveKit room...';
+  const { Room } = livekitClient;
+  room = new Room();
+
+  try {
+    await room.connect(url, token);
+    status.textContent = 'âœ… Joined room as ' + identity;
+    controls.style.display = 'block';
+  } catch (e) {
+    status.textContent = 'âŒ Failed to join: ' + e;
+    return;
+  }
+
+  room.on('participantConnected', p => {
+    log.innerHTML += `<div><b>${p.identity} joined the room</b></div>`;
+  });
+
+  room.on('participantDisconnected', p => {
+    log.innerHTML += `<div><b>${p.identity} left</b></div>`;
+  });
+
+  room.on('dataReceived', (payload, participant) => {
+    const text = new TextDecoder().decode(payload);
+    log.innerHTML += `<div><b>${participant.identity}:</b> ${text}</div>`;
+    log.scrollTop = log.scrollHeight;
+  });
+};
+
+sendBtn.onclick = async () => {
+  const text = document.getElementById('msg').value;
+  if (!room) return;
+  room.localParticipant.publishData(new TextEncoder().encode(text), 1);
+  log.innerHTML += `<div><b>You:</b> ${text}</div>`;
+  document.getElementById('msg').value = '';
+  log.scrollTop = log.scrollHeight;
+};
+</script>
+</body>
+</html>

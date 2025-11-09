@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Supervisor Dashboard – AI Salon</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#fafafa; padding:30px; }
+    h1 { color:#333; }
+    table { width:100%; border-collapse:collapse; margin-top:20px; }
+    th,td { border:1px solid #ccc; padding:10px; text-align:left; }
+    th { background:#eee; }
+    .resolved { background:#e2ffe2; }
+    .pending { background:#fff7e2; }
+    button { padding:6px 10px; cursor:pointer; border-radius:5px; }
+    #answer-box { width: 400px; }
+  </style>
+</head>
+<body>
+  <h1>💼 Supervisor Dashboard</h1>
+  <button id="refresh">🔄 Refresh</button>
+
+  <table id="help-table">
+    <thead>
+      <tr>
+        <th>ID</th><th>Caller</th><th>Question</th><th>Status</th><th>Answer</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+  async function fetchHelpRequests() {
+      const res = await fetch('/help/list');
+      const data = await res.json();
+      const tbody = document.querySelector('#help-table tbody');
+      tbody.innerHTML = '';
+      data.forEach(item => {
+          const row = document.createElement('tr');
+          row.className = item.status === 'resolved' ? 'resolved' : 'pending';
+          row.innerHTML = `
+              <td>${item.id}</td>
+              <td>${item.caller}</td>
+              <td>${item.question}</td>
+              <td>${item.status}</td>
+              <td>${item.answer || ''}</td>
+              <td>
+                  ${item.status === 'pending' ? `
+                    <input id="ans-${item.id}" placeholder="Type answer..."/>
+                    <button onclick="resolve('${item.id}')">✅ Resolve</button>
+                  ` : '✔️'}
+              </td>`;
+          tbody.appendChild(row);
+      });
+  }
+
+  async function resolve(id) {
+      const ans = document.getElementById('ans-'+id).value;
+      if(!ans) return alert('Please type an answer.');
+      const res = await fetch('/help/resolve', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({id, answer: ans})
+      });
+      if(res.ok) { alert('Resolved!'); fetchHelpRequests(); }
+  }
+
+  document.getElementById('refresh').onclick = fetchHelpRequests;
+  fetchHelpRequests();
+  </script>
+</body>
+</html>
